@@ -1,0 +1,9 @@
+Package: com.local.betteralarmios17fix.roothide
+Name: BetterAlarm iOS 17 RootHide Fix
+Version: 1.2
+Architecture: iphoneos-arm64e
+Section: Tweaks
+Maintainer: Local compatibility patch
+Depends: com.noisyflake.betteralarm (= 1.4.1), rootless-compat (>= 0.9)
+Conflicts: com.yourname.betteralarmios17fix
+Description: Experimental stop-crash compatibility patch for an exact BetterAlarm 1.4.1 build on RootHide. Does not include BetterAlarm. Checks the original hash and ARM64e instructions, signs a copy, preserves a verified backup, and restores only its own patched build.
