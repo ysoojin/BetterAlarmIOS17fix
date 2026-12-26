@@ -1,8 +1,12 @@
 # BetterAlarm iOS 17 RootHide fixes
 
-**v1.5 (experimental):** [source and instructions](v1.5/README.md). Adds a scoped bottom home swipe guard during visible Clock alarms; actual gesture behavior is not yet tested on iPhone. Upgrade directly from v1.4.\n\n**v1.4: reported working on the user's iPhone 14 Pro Max / iOS 17.0 RootHide.** [source and instructions](v1.4/README.md). [GitHub Releases](https://github.com/ysoojin/BetterAlarmIOS17fix/releases).
+**Recommended: v1.7 — v1.4 behavior restored.** [Source and installation instructions](v1.7/README.md) · [GitHub Releases](https://github.com/ysoojin/BetterAlarmIOS17fix/releases). Restores the same runtime source that the device owner confirmed working on iPhone 14 Pro Max / iOS 17.0 / RootHide Dopamine. Removes all experimental swipe and lock-screen UI hooks. Requires genuine BetterAlarm 1.4.1; install without conversion and respring. v1.7 requires device confirmation.
 
-**Do not use v1.3:** on the reporting device BetterAlarm's custom UI disappeared until v1.3 was removed. v1.4 does not modify the original binary. Actual behavior on iPhone remains unverified.
+한국어: v1.7을 권장합니다. v1.4 리스프링 방지 기능만 유지하며 기본 홈 제스처는 변경하지 않습니다.
+
+- [v1.4](v1.4/README.md): device owner reported success.
+- [v1.5](v1.5/README.md) and [v1.6](v1.6/README.md): superseded gesture experiments; not recommended.
+- v1.3 and older: superseded binary patches; do not install alongside the lifetime fix.
 
 ---
 

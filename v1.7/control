@@ -1,0 +1,9 @@
+Package: com.local.betteralarmios17lifetimefix.roothide
+Name: BetterAlarm iOS 17 Lifetime Fix
+Version: 1.7
+Architecture: iphoneos-arm64e
+Section: Tweaks
+Maintainer: Local compatibility patch
+Depends: com.noisyflake.betteralarm (= 1.4.1)
+Conflicts: com.local.betteralarmios17fix.roothide, com.yourname.betteralarmios17fix
+Description: Restores the v1.4 SpringBoard-only BetterAlarm 1.4.1 lifetime workaround on iOS 17.0 RootHide. No gesture hooks or original binary changes.

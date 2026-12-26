@@ -1,0 +1,94 @@
+name: Build and publish BetterAlarm lifetime fix v1.7 (v1.4 behavior restored)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v1.7.yml'
+      - 'v1.7/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate SpringBoard scope and lifetime design
+        run: |
+          python3 v1.7/tests/check_source.py
+          for file in Tweak.m Lifetime.h Makefile BetterAlarmLifetimeFix.plist; do
+            cmp "v1.4/$file" "v1.7/$file"
+          done
+          test ! -e v1.7/SwipeGuard.m
+      - name: Install pinned RootHide toolchain and SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential fakeroot rsync curl perl git libxml2 libtinfo5 xz-utils
+          export THEOS="$RUNNER_TEMP/theos"
+          git clone --no-checkout https://github.com/roothide/theos.git "$THEOS"
+          git -C "$THEOS" checkout 1907fbdb8173c0b19a68a0037c242be985cc80f0
+          git -C "$THEOS" submodule update --init --recursive
+          mkdir -p "$THEOS/toolchain" "$THEOS/sdks"
+          curl -fSL --retry 2 https://github.com/L1ghtmann/llvm-project/releases/download/test-210562a/iOSToolchain-x86_64.tar.xz -o "$RUNNER_TEMP/ios-toolchain.tar.xz"
+          tar -xJf "$RUNNER_TEMP/ios-toolchain.tar.xz" -C "$THEOS/toolchain"
+          curl -fSL --retry 2 https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz -o "$RUNNER_TEMP/ios-sdk.tar.xz"
+          tar -xJf "$RUNNER_TEMP/ios-sdk.tar.xz" -C "$THEOS/sdks"
+          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
+          test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+      - name: Build and inspect RootHide package
+        run: |
+          make -C v1.7 package FINALPACKAGE=1
+          mkdir -p release
+          deb="$(find v1.7/packages -type f -name '*.deb' -print -quit)"
+          test -n "$deb"
+          test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$deb" Package)" = com.local.betteralarmios17lifetimefix.roothide
+          test "$(dpkg-deb -f "$deb" Version)" = 1.7
+          dpkg-deb -c "$deb"
+          dpkg-deb -x "$deb" /tmp/ba-package
+          dylib="$(find /tmp/ba-package -name BetterAlarmLifetimeFix.dylib -type f -print -quit)"
+          test -n "$dylib"
+          python3 - "$dylib" <<'PY'
+          import struct, sys
+          p = open(sys.argv[1], "rb").read()
+          if p[:4] == bytes.fromhex("cafebabe"):
+              n = struct.unpack_from(">I", p, 4)[0]
+              arches = [struct.unpack_from(">II", p, 8 + 20*i) for i in range(n)]
+          elif p[:4] == bytes.fromhex("cffaedfe"):
+              arches = [struct.unpack_from("<II", p, 4)]
+          else:
+              raise AssertionError("Unexpected Mach-O header")
+          assert any(cpu == 0x100000c and sub & 0xffffff == 2 for cpu, sub in arches), arches
+          print("Verified ARM64e Mach-O")
+          PY
+          test -z "$(find /tmp/ba-package -name BetterAlarm.dylib -print -quit)"
+          cp "$deb" release/com.local.betteralarmios17lifetimefix.roothide_1.7_iphoneos-arm64e.deb
+          sha256sum release/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1.7-deb
+          path: release/*.deb
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: v1.7-deb
+          path: release
+      - name: Publish only after successful compilation and static checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset=release/com.local.betteralarmios17lifetimefix.roothide_1.7_iphoneos-arm64e.deb
+          test -f "$asset"
+          if gh release view v1.7 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v1.7 release already exists; refusing to replace it."
+          else
+            gh release create v1.7 "$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "BetterAlarm iOS 17 Lifetime Fix v1.7 (v1.4 behavior restored)" --notes "Restores the exact v1.4 runtime source known to work on the reporting iPhone 14 Pro Max / iOS 17.0 / RootHide device. Removes the v1.5 and v1.6 gesture and lock-screen UI hooks. Same package identifier for direct upgrades. Native RootHide ARM64e; no conversion. Static checks and build passed; v1.7 still requires device confirmation."
+          fi
