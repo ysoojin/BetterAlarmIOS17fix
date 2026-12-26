@@ -1,0 +1,43 @@
+name: Publish BetterAlarm RootHide Fix 1.2
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v1.2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-betteralarm-v1.2
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release files
+        uses: actions/checkout@v4
+      - name: Verify packaged DEB
+        run: |
+          set -eu
+          asset=dist/com.local.betteralarmios17fix.roothide_1.2_iphoneos-arm64e.deb
+          echo "f8692d444319d11b480ca3cced315c9bbaa173ffd876e02a842175200a9b7089  $asset" | sha256sum -c -
+          test "$(dpkg-deb -f "$asset" Version)" = "1.2"
+      - name: Publish prerelease and downloadable asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset=dist/com.local.betteralarmios17fix.roothide_1.2_iphoneos-arm64e.deb
+          if gh release view v1.2 >/dev/null 2>&1; then
+            if gh release view v1.2 --json assets --jq '.assets[].name' | grep -Fxq "$(basename "$asset")"; then
+              echo "Release asset already exists."
+            else
+              gh release upload v1.2 "$asset"
+            fi
+          else
+            gh release create v1.2 "$asset" --target "$GITHUB_SHA" --title "BetterAlarm iOS 17 RootHide Fix 1.2 (Experimental)" --prerelease --notes "Patch-only package for the exact BetterAlarm 1.4.1 RootHide build. Host tests passed with a mock signer; physical iPhone and alarm-stop behavior have not been tested. Remove Fix 1.0/1.1 first. No conversion required. See README for installation and rollback."
+          fi
