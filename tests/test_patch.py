@@ -5,12 +5,15 @@ No phone files are used and no iOS binary is executed or distributed.
 import hashlib, io, os, pathlib, subprocess, sys, tarfile, tempfile
 root = pathlib.Path(__file__).resolve().parents[1]
 original_deb = pathlib.Path(sys.argv[1]).resolve()
-patch_deb = root/"dist/com.local.betteralarmios17fix.roothide_1.2_iphoneos-arm64e.deb"
+patch_deb = root/"dist/com.local.betteralarmios17fix.roothide_1.3_iphoneos-arm64e.deb"
 def archive(deb, kind):
     return tarfile.open(fileobj=io.BytesIO(subprocess.check_output(["dpkg-deb", kind, str(deb)])))
-with archive(original_deb, "--fsys-tarfile") as t:
-    original = t.extractfile("./Library/MobileSubstrate/DynamicLibraries/BetterAlarm.dylib").read()
-assert hashlib.sha256(original).hexdigest() == "04779d6942cd14d5878571462ad4f7729eaf1d8378f8258aec0ac9bc4e583dfc"
+if original_deb.suffix == ".dylib":
+    original = original_deb.read_bytes()
+else:
+    with archive(original_deb, "--fsys-tarfile") as t:
+        original = t.extractfile("./Library/MobileSubstrate/DynamicLibraries/BetterAlarm.dylib").read()
+assert hashlib.sha256(original).hexdigest() in ("04779d6942cd14d5878571462ad4f7729eaf1d8378f8258aec0ac9bc4e583dfc", "60f4d181c2f82d86b55ee994a9cca5e99758be771c9084f13a6efccfa87afc43")
 with archive(patch_deb, "--ctrl-tarfile") as t:
     raw = {n: t.extractfile("./"+n).read().decode() for n in ("postinst","postrm")}
 with archive(patch_deb, "--fsys-tarfile") as t:
@@ -27,8 +30,8 @@ with tempfile.TemporaryDirectory(dir=root) as name:
     # This is NOT a valid code signature and must never be installed on a device.
     mock.write_text('#!/bin/bash\nset -e\ncase "${MOCK_MODE:-ok}" in fail) exit 7;; noop) exit 0;; esac\nprintf "MOCK" >> "$2"\n')
     mock.chmod(0o755)
-    backup=pathlib.Path(str(p1)+".pre-rootfix-1.2.bak")
-    state=pathlib.Path(str(p1)+".rootfix-1.2.sha256")
+    backup=pathlib.Path(str(p1)+".pre-rootfix-1.3.bak")
+    state=pathlib.Path(str(p1)+".rootfix-1.3.sha256")
     def run(script, arg, expected, mode="ok"):
         env=dict(os.environ, PATH=str(binpath)+":"+os.environ["PATH"], MOCK_MODE=mode)
         r=subprocess.run(["bash",str(base/script),arg],env=env,text=True,capture_output=True)

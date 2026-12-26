@@ -1,0 +1,31 @@
+name: Publish BetterAlarm RootHide Fix 1.3
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v1.3.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and inspect patch-only DEB
+        run: |
+          bash build.sh
+          asset=dist/com.local.betteralarmios17fix.roothide_1.3_iphoneos-arm64e.deb
+          test "$(dpkg-deb -f "$asset" Version)" = "1.3"
+          dpkg-deb -c "$asset"
+          sha256sum "$asset"
+      - name: Publish experimental release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset=dist/com.local.betteralarmios17fix.roothide_1.3_iphoneos-arm64e.deb
+          if gh release view v1.3 >/dev/null 2>&1; then
+            echo "Release already exists"
+          else
+            gh release create v1.3 "$asset" --target "$GITHUB_SHA" --title "BetterAlarm iOS 17 RootHide Fix 1.3 (Experimental)" --prerelease --notes "Adds verified installed RootHide hash. Actual iPhone signing and alarm stop behavior are untested. Remove failed 1.2 and older fixes first; no conversion required."
+          fi

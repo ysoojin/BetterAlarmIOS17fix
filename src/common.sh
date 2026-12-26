@@ -1,5 +1,7 @@
 # Common functions for the RootHide maintainer scripts.
 EXPECTED=04779d6942cd14d5878571462ad4f7729eaf1d8378f8258aec0ac9bc4e583dfc
+EXPECTED_INSTALLED=60f4d181c2f82d86b55ee994a9cca5e99758be771c9084f13a6efccfa87afc43
+supported_hash() { [ "$1" = "$EXPECTED" ] || [ "$1" = "$EXPECTED_INSTALLED" ]; }
 OLD_WORD=f85fbca9
 NEW_WORD=ff0f5fd6
 PREFIX='[BetterAlarmFix-RH]'

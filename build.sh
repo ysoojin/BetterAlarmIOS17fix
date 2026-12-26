@@ -17,4 +17,4 @@ for spec in postinst:install postrm:remove; do
   bash -n "$STAGE/DEBIAN/$out"
 done
 # Ensure the package contains maintainer scripts only, not BetterAlarm.
-TMPDIR="$PWD/dist" dpkg-deb --root-owner-group -Zgzip --build "$STAGE" dist/com.local.betteralarmios17fix.roothide_1.2_iphoneos-arm64e.deb
+TMPDIR="$PWD/dist" dpkg-deb --root-owner-group -Zgzip --build "$STAGE" dist/com.local.betteralarmios17fix.roothide_1.3_iphoneos-arm64e.deb

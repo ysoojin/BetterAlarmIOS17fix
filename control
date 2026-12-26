@@ -1,6 +1,6 @@
 Package: com.local.betteralarmios17fix.roothide
 Name: BetterAlarm iOS 17 RootHide Fix
-Version: 1.2
+Version: 1.3
 Architecture: iphoneos-arm64e
 Section: Tweaks
 Maintainer: Local compatibility patch

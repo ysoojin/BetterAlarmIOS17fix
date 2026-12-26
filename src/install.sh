@@ -8,12 +8,12 @@ if DYLIB=$(locate_dylib); then :; else
     exit 1
 fi
 say "Target: $DYLIB"
-BACKUP="$DYLIB.pre-rootfix-1.2.bak"
-STATE="$DYLIB.rootfix-1.2.sha256"
+BACKUP="$DYLIB.pre-rootfix-1.3.bak"
+STATE="$DYLIB.rootfix-1.3.sha256"
 ACTUAL=$(digest "$DYLIB") || fail "Cannot hash target."
-if [ "$ACTUAL" != "$EXPECTED" ]; then
+if ! supported_hash "$ACTUAL"; then
     if [ -f "$STATE" ] && [ -f "$BACKUP" ] &&
-        [ "$(cat "$STATE")" = "$ACTUAL" ] && [ "$(digest "$BACKUP")" = "$EXPECTED" ] &&
+        [ "$(cat "$STATE")" = "$ACTUAL" ] && supported_hash "$(digest "$BACKUP")" &&
         verify_word "$DYLIB" "$NEW_WORD"; then
         say "Already patched by this package. No changes made."
         exit 0
@@ -23,7 +23,7 @@ fi
 [ "$(arm64e_offset "$DYLIB")" = 131072 ] || fail "Unexpected ARM64e slice offset."
 verify_word "$DYLIB" "$OLD_WORD" || fail "Unexpected original instructions. No changes made."
 if [ -e "$BACKUP" ] || [ -L "$BACKUP" ]; then
-    [ -f "$BACKUP" ] && [ ! -L "$BACKUP" ] && [ "$(digest "$BACKUP")" = "$EXPECTED" ] || fail "Existing backup is not the verified original."
+    [ -f "$BACKUP" ] && [ ! -L "$BACKUP" ] && [ "$(digest "$BACKUP")" = "$ACTUAL" ] || fail "Existing backup is not the verified original."
 fi
 [ ! -L "$STATE" ] || fail "Unexpected state symlink."
 umask 077
@@ -40,10 +40,10 @@ ldid -S "$WORK/BetterAlarm.dylib" || fail "ldid failed; original has not been mo
 verify_word "$WORK/BetterAlarm.dylib" "$NEW_WORD" || fail "Instruction check after signing failed."
 SIGNED=$(digest "$WORK/BetterAlarm.dylib") || fail "Cannot hash signed copy."
 [ "$SIGNED" != "$UNSIGNED" ] || fail "Signing did not change the patched file; refusing to install."
-[ "$(digest "$DYLIB")" = "$EXPECTED" ] || fail "Target changed during preparation."
+[ "$(digest "$DYLIB")" = "$ACTUAL" ] || fail "Target changed during preparation."
 if [ ! -f "$BACKUP" ]; then
     cp -p "$DYLIB" "$WORK/backup" || fail "Backup copy failed."
-    [ "$(digest "$WORK/backup")" = "$EXPECTED" ] || fail "Backup verification failed."
+    [ "$(digest "$WORK/backup")" = "$ACTUAL" ] || fail "Backup verification failed."
     mv -f "$WORK/backup" "$BACKUP" || fail "Cannot store backup."
 fi
 printf '%s\n' "$SIGNED" > "$WORK/state"
