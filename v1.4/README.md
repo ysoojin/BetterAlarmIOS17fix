@@ -10,4 +10,4 @@ Install on iOS 17.0 RootHide with BetterAlarm 1.4.1 already installed and workin
 
 한국어: 기존 Fix 1.0~1.3만 제거하고 BetterAlarm 1.4.1을 유지합니다. 1.4는 원본 바이너리를 수정하거나 재서명하지 않는 별도 트윅입니다. 재컨버트 없이 설치 후 리스프링하고 중요한 알람이 아닌 테스트 알람으로 확인하세요. 성공 여부는 실기기에서 확인해야 합니다.
 
-Build with [RootHide Theos](https://github.com/roothide/theos): cd v1.4 && make package FINALPACKAGE=1. The accompanying macOS test models the object lifetime only; it is not an iOS integration test. No BetterAlarm code or binaries are distributed.
+Build with [RootHide Theos](https://github.com/roothide/theos): cd v1.4 && make package FINALPACKAGE=1. The accompanying macOS test models object lifetime only; it is not an iOS integration test. The macOS runner was unavailable; Linux CI checks source guards and compiles the tweak, but does not execute the macOS test. No BetterAlarm code or binaries are distributed.
