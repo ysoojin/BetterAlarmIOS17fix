@@ -1,0 +1,75 @@
+name: Build and publish BetterAlarm lifetime fix v1.4 (experimental)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v1.4.yml'
+      - 'v1.4/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify modeled object lifetime
+        run: |
+          xcrun clang -fobjc-arc -fblocks -Wall -Wextra v1.4/tests/lifetime.m -framework Foundation -o /tmp/ba-lifetime
+          /tmp/ba-lifetime
+      - name: Install pinned RootHide Theos and dependencies
+        run: |
+          brew install ldid make dpkg xz
+          export THEOS="$RUNNER_TEMP/theos"
+          git clone --no-checkout https://github.com/roothide/theos.git "$THEOS"
+          git -C "$THEOS" checkout 1907fbdb8173c0b19a68a0037c242be985cc80f0
+          git -C "$THEOS" submodule update --init --recursive
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          mkdir -p "$THEOS/sdks"
+          ln -s "$sdk" "$THEOS/sdks/$(basename "$sdk")"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+      - name: Build and inspect RootHide package
+        run: |
+          make -C v1.4 package FINALPACKAGE=1
+          mkdir -p release
+          deb="$(find v1.4/packages -type f -name '*.deb' -print -quit)"
+          test -n "$deb"
+          test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
+          test "$(dpkg-deb -f "$deb" Package)" = com.local.betteralarmios17lifetimefix.roothide
+          test "$(dpkg-deb -f "$deb" Version)" = 1.4
+          dpkg-deb -c "$deb"
+          dpkg-deb -x "$deb" /tmp/ba-package
+          dylib="$(find /tmp/ba-package -name BetterAlarmLifetimeFix.dylib -type f -print -quit)"
+          test -n "$dylib"
+          xcrun lipo -archs "$dylib" | grep -w arm64e
+          test -z "$(find /tmp/ba-package -name BetterAlarm.dylib -print -quit)"
+          cp "$deb" release/com.local.betteralarmios17lifetimefix.roothide_1.4_iphoneos-arm64e.deb
+          shasum -a 256 release/*.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1.4-deb
+          path: release/*.deb
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: v1.4-deb
+          path: release
+      - name: Publish only after successful compilation and tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset=release/com.local.betteralarmios17lifetimefix.roothide_1.4_iphoneos-arm64e.deb
+          test -f "$asset"
+          if gh release view v1.4 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v1.4 release already exists; refusing to replace it."
+          else
+            gh release create v1.4 "$asset" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "BetterAlarm iOS 17 Lifetime Fix v1.4 (Experimental)" --prerelease --notes "Original BetterAlarm binary remains untouched. Remove prior fixes. Native RootHide package. The lifetime model was tested on macOS; actual iPhone injection and alarm dismissal remain unverified."
+          fi

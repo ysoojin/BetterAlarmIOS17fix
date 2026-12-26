@@ -1,4 +1,13 @@
-# BetterAlarm iOS 17 — RootHide Fix 1.3 (Experimental)
+# BetterAlarm iOS 17 RootHide fixes
+
+**v1.4 experimental separate lifetime tweak:** [source and instructions](v1.4/README.md). [GitHub Releases](https://github.com/ysoojin/BetterAlarmIOS17fix/releases).
+
+**Do not use v1.3:** on the reporting device BetterAlarm's custom UI disappeared until v1.3 was removed. v1.4 does not modify the original binary. Actual behavior on iPhone remains unverified.
+
+---
+
+## Historical v1.3 notes (superseded)
+
 
 [Download from GitHub Releases](https://github.com/ysoojin/BetterAlarmIOS17fix/releases)
 
